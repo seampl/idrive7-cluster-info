@@ -2,7 +2,7 @@
   "id": "cluster_centre",
   "title": "Cluster Centre",
   "description": "Pages of engine, gearbox and eDrive data, warm-up, turbo cool-down, a shift light and a 0-60 timer in the centre of the factory cluster, drawn by the cluster itself",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "startType": "autostart",
   "vendor": "custom",
   "loggingId": "OA9M",
@@ -194,6 +194,22 @@
         [
           "off",
           "Off"
+        ]
+      ]
+    },
+    {
+      "key": "shareTemps",
+      "label": "Share temperatures with Cluster Info",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "on",
+          "On (read-only diagnostics)"
         ]
       ]
     },

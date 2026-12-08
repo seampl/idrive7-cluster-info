@@ -2,7 +2,7 @@
   "id": "cluster_info",
   "title": "Cluster Info",
   "description": "A small panel of up to three live values (battery power from eDrive Live, battery charge, battery, oil and coolant temperature) over the Waze map in the cluster or on the HUD, and turn signal arrows on the HUD",
-  "version": "1.6.11",
+  "version": "1.6.12",
   "startType": "autostart",
   "vendor": "custom",
   "loggingId": "OA9E",
@@ -122,6 +122,14 @@
         [
           "torque",
           "Engine torque"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil temperature"
+        ],
+        [
+          "iat",
+          "Intake air temperature"
         ]
       ]
     },
@@ -166,6 +174,14 @@
         [
           "torque",
           "Engine torque"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil temperature"
+        ],
+        [
+          "iat",
+          "Intake air temperature"
         ]
       ]
     },
@@ -210,6 +226,66 @@
         [
           "torque",
           "Engine torque"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil temperature"
+        ],
+        [
+          "iat",
+          "Intake air temperature"
+        ]
+      ]
+    },
+    {
+      "key": "slot4",
+      "label": "Panel: fourth item",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "Nothing"
+        ],
+        [
+          "power",
+          "Battery power (kW, from eDrive Live)"
+        ],
+        [
+          "soc",
+          "Battery charge (%)"
+        ],
+        [
+          "battery",
+          "Battery temperature"
+        ],
+        [
+          "oil",
+          "Engine oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost pressure (car signal)"
+        ],
+        [
+          "rpm",
+          "Engine speed (rpm)"
+        ],
+        [
+          "torque",
+          "Engine torque"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil temperature"
+        ],
+        [
+          "iat",
+          "Intake air temperature"
         ]
       ]
     },

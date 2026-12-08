@@ -1,0 +1,35 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createTemperatureProvider } = require('../apps/cluster_centre/temperature_provider');
+const { startProviders } = require('../apps/cluster_info/providers');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cluster-temps-'));
+let t = 100000, enabled = true;
+const provider = createTemperatureProvider({ dir, now: () => t, enabled: () => enabled });
+const reader = startProviders({ info() {}, warn() {} }, { dir, now: () => t, setInterval: () => 0, watch: false });
+const request = (values, at = t) => fs.writeFileSync(path.join(dir, 'wanted.json'), JSON.stringify({ t: at, values }));
+const read = () => { reader.scan(); return [reader.value('gearbox'), reader.value('iat')]; };
+try {
+    assert.deepStrictEqual(provider.wanted(), []);
+    request(['oil', 'coolant', 'gearbox', 'iat', 'boost']);
+    assert.deepStrictEqual(provider.wanted(), ['gearbox', 'iat']);
+    provider.publish({ gearbox: { c: 74 }, iat: { c: 32 }, oil: { c: 105 } });
+    assert.deepStrictEqual(read().map((v) => v.c), [74, 32]);
+    assert.strictEqual(reader.value('oil'), null);
+    provider.publish({ gearbox: { c: 74 }, iat: { c: NaN } });
+    assert.deepStrictEqual(read().map((v) => v && v.c), [74, null]);
+    t += 3001;
+    assert.strictEqual(reader.value('gearbox'), null);
+    provider.publish({ gearbox: { c: 74 } });
+    assert.deepStrictEqual(read(), [null, null]);
+    request(['iat'], t + 1);
+    assert.deepStrictEqual(provider.wanted(), []);
+    request(['iat']);
+    enabled = false;
+    assert.deepStrictEqual(provider.wanted(), []);
+    provider.publish({ iat: { c: 32 } });
+    assert.deepStrictEqual(read(), [null, null]);
+    console.log('ok   temperature provider: requested values, invalid values, expiry, future timestamp, opt-out');
+} finally { reader.stop(); provider.clear(); fs.rmSync(dir, { recursive: true, force: true }); }

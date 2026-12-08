@@ -27,6 +27,8 @@ const VALUES = {
     battery: { label: 'BATT', what: 'battery temperature' },
     oil: { label: 'OIL', what: 'engine oil temperature' },
     coolant: { label: 'COOL', what: 'coolant temperature' },
+    gearbox: { label: 'GEAR', what: 'gearbox oil temperature' },
+    iat: { label: 'IAT', what: 'intake air temperature' },
     soc: { label: 'SOC', what: 'battery charge (%)' },
     // the engine, from the car's own signals (no diagnostics): boost (the sport display's), speed, torque
     boost: { label: 'BOOST', what: 'boost pressure', engine: true },
@@ -84,7 +86,7 @@ mgu.run({
          * The head unit's current user account (SessionManager.currentUserAccountReference: a getter only, read
          * every 5 s). Each driver keeps their own PROFILE_KEYS in profiles.json: a change is kept for the driver at
          * the time, and a driver seen again gets theirs back; one seen for the first time keeps what is set. */
-        const PROFILE_KEYS = ['show', 'place', 'slot1', 'slot2', 'slot3', 'bar', 'turnSignals', 'hudBrightness', 'nightDim'];
+        const PROFILE_KEYS = ['show', 'place', 'slot1', 'slot2', 'slot3', 'slot4', 'bar', 'turnSignals', 'hudBrightness', 'nightDim'];
         const PROFILE_FILE = path.join(ctx.dataDir, 'profiles.json');
         let profiles = {}, applying = false;
         try { profiles = JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf8')) || {}; } catch (e) { /* none yet */ }
@@ -129,8 +131,8 @@ mgu.run({
         }, 'boost', { pollMs: 1000 });
 
         /* ---------- what the panel shows ---------- */
-        /** The three slots in order: 'power' (the kW meter) or a value's name; none and repeats left out. */
-        const slots = () => [settings.get('slot1'), settings.get('slot2'), settings.get('slot3')]
+        /** The four slots in order: 'power' (the kW meter) or a value's name; none and repeats left out. */
+        const slots = () => [settings.get('slot1'), settings.get('slot2'), settings.get('slot3'), settings.get('slot4')]
             .filter((k, i, a) => (k === 'power' || VALUES[k]) && a.indexOf(k) === i);
         const chosen = () => slots().filter((k) => k !== 'power');
         /** A value now, in deg C: the car's own (oil, coolant) first, else a provider's; { c, src } or null. */
@@ -186,12 +188,12 @@ mgu.run({
             extras(t) {
                 return chosen().map((k) => {
                     const v = valueNow(k);
-                    return { slot: slots().indexOf(k), label: (v && v.label) || VALUES[k].label, text: v ? (G.isNum(v.c) ? temp(v.c) : v.text || '--') : '--', col: k === 'soc' ? (v ? t.text : t.dim) : tempCol(t, k, v && v.c) };
+                    return { slot: slots().indexOf(k), keepMissing: k === 'gearbox' || k === 'iat', label: (v && v.label) || VALUES[k].label, text: v ? (G.isNum(v.c) ? temp(v.c) : v.text || '--') : '--', col: k === 'soc' ? (v ? t.text : t.dim) : tempCol(t, k, v && v.c) };
                 });
             },
-            /** The kW meter's slot (0-2 among the slots in use; values with a lower slot go before it). */
+            /** The kW meter's slot (0-3 among the slots in use; values with a lower slot go before it). */
             powerAt() { return Math.max(0, slots().indexOf('power')); },
-            keepFast() { if (!awake.off()) providers.want({ power: slots().indexOf('power') >= 0 || (settings.get('underline') || 'off') !== 'off', values: chosen() }); },
+            keepFast() { if (!awake.off() && !awake.parked()) providers.want({ power: slots().indexOf('power') >= 0 || (settings.get('underline') || 'off') !== 'off', values: chosen() }); },
             indicator: () => live.indicator,
             night: () => live.night === true,
             /** Parked (locked, nobody in it): the overlay hides regardless of lingering values or targets, so it
@@ -206,7 +208,7 @@ mgu.run({
             const t = ctx.theme();
             const cv = ctx.canvas(W, H).clear(t.bg);
             G.panel(cv, t, 24, 44, 1552, 468, 'Cluster Info');
-            const pw = src.power(t), ex = src.extras(t).filter((e) => e.text !== '--');
+            const pw = src.power(t), ex = src.extras(t).filter((e) => e.keepMissing || e.text !== '--');
             if (pw || ex.length) {
                 const b = badgeRect(mapRect('map', 0), 'bottom', 'map', ex.length, !!pw, src.underOn('map'));
                 const lim = src.limits() || {};

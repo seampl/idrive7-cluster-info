@@ -50,6 +50,15 @@ check('badge inside the map, bottom and top', () => {
     assert.deepStrictEqual(badgeRect(mapRect('hud', 0), 'bottom', 'hud'), { x: 449, y: 276, w: 172, h: 60, ph: 60 });   // the HUD's, at the map's right edge
 });
 
+check('four temperatures fit on the map with the same height and a wider panel', () => {
+    const r = mapRect('map', 0), a = badgeRect(r, 'top', 'map', 3, false), b = badgeRect(r, 'top', 'map', 4, false);
+    assert(b.w > a.w && b.h === a.h && b.x >= r.x && b.x + b.w <= r.w);
+    const cv = new Canvas(b.w, b.h);
+    const items = ['OIL', 'COOL', 'GEAR', 'IAT'].map((label, i) => ({ label, text: ['105°', '99°', '74°', '--'][i], col: theme.text }));
+    drawBadge(cv, theme, null, 100, 50, items);
+    assert(cv.d.some((v) => v !== 0));
+});
+
 /* ---------- drawing and diffs ---------- */
 const pw = (kw) => ({ kw, text: kw == null ? '--' : (kw < -0.3 ? '-' : '') + Math.abs(kw).toFixed(Math.abs(kw) < 10 ? 1 : 0), col: kw < -0.3 ? '#2fd27a' : theme.text });
 check('the badge draws: opaque-ish backdrop, transparent corners', () => {

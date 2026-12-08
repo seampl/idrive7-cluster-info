@@ -60,10 +60,11 @@ class DidReader {
     }
 
     /** Try a value's candidates, starting with the one that worked last. */
-    async value(name, list) {
+    async value(name, list, allowed) {
         list = list || [];
         const start = this.pick[name] || 0;
         for (let k = 0; k < list.length; k++) {
+            if (allowed && !allowed()) return null;
             const i = (start + k) % list.length;
             const v = await this.read(list[i]);
             if (v !== null) { this.pick[name] = i; return v; }

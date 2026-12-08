@@ -345,7 +345,7 @@ function startData(ctx, opts) {
     const rd = new DidReader(link, { ecu: dme.ecu });
     const fail = {}, tried = {};
     let baro = 101.3, baroT = 0, wanted = [], wantedT = 0, timer = null;
-    async function readOne(k) {
+    async function readOne(k, background) {
         if (k === 'boostCtl') {
             if (Date.now() - baroT > 60000) { baroT = Date.now(); const b = await rd.value('baro', dme.baro); if (b !== null) baro = b; }
             const tg = await rd.value('boostTarget', dme.boostTarget);
@@ -357,19 +357,26 @@ function startData(ctx, opts) {
         }
         // (the high-voltage battery is eDrive Live's alone: its charge and power come from its shared file, below.
         // Two apps asking the battery unit in turn left both without answers, eDrive Live showing 'NO REPLY'.)
-        const v = await rd.value(k, dme[k]);
+        const candidates = background ? (dme[k] || []).map((c) => Object.assign({}, c, { diagOpts: Object.assign({}, c.diagOpts, { maxRetries: 0 }) })) : dme[k];
+        const v = await rd.value(k, candidates, background ? () => backgroundAllowed() && opts.externalWanted().indexOf(k === 'egs' ? 'gearbox' : k) >= 0 : undefined);
         if (v !== null) put(k === 'egs' ? 'gearbox' : k, v);
         return v;
     }
-    let slowAt = 0, queue = [];
+    let slowAt = 0, queue = [], pollMode = '';
     /*
      * One turn: one reading, round-robin: what the layout wants, every DME reading every 10 s.
      * Only while shown: each read puts "Diagnostic mode active" on the cluster.
      */
     let lastPollErr = '';
+    const backgroundAllowed = () => [7, 8, 10].indexOf(awake.condition()) >= 0 && !awake.parked() && !car.data().demo;
     async function poll() {
-        const on = active();
-        const now = Date.now(), wantedNow = on && now - wantedT < 3000;
+        const shown = active();
+        const external = opts && opts.externalWanted && backgroundAllowed() ? opts.externalWanted() : [];
+        const requested = external.filter((k) => k === 'gearbox' || k === 'iat').map((k) => k === 'gearbox' ? 'egs' : k);
+        const on = shown || requested.length > 0;
+        const now = Date.now(), wantedNow = shown && now - wantedT < 3000;
+        const mode = (shown ? 'shown' : 'background') + ':' + requested.join(',');
+        if (!on || mode !== pollMode) { queue = []; pollMode = mode; }
         const usable = (k) => (k === 'boostCtl' ? (dme.boostTarget || []).length
             : (dme[k] || []).length);
         const ready = (k) => !((fail[k] || 0) >= 3 && Date.now() - (tried[k] || 0) < 30000);
@@ -378,6 +385,7 @@ function startData(ctx, opts) {
              * Each read is a request through the car's gateway, the one eDrive Live's battery reads go through. */
             const engineOff = car.data().engineOn === false;
             queue = wantedNow && !engineOff ? wanted.filter((k) => DME_KEYS.indexOf(k) >= 0) : [];
+            if (!engineOff) requested.forEach((k) => { if (queue.indexOf(k) < 0) queue.push(k); });
             if (wantedNow && now - slowAt > 10000) { slowAt = now; DME_KEYS.forEach((k) => { if (queue.indexOf(k) < 0) queue.push(k); }); }
             queue = queue.filter(usable);
         }
@@ -389,7 +397,7 @@ function startData(ctx, opts) {
                     if (!ready(k)) continue;
                     asked++;
                     tried[k] = Date.now();
-                    const v = await readOne(k);
+                    const v = await readOne(k, !shown);
                     fail[k] = v === null ? (fail[k] || 0) + 1 : 0;
                     if (v !== null) dmeAnswered = true;
                 }
@@ -398,7 +406,7 @@ function startData(ctx, opts) {
         // the next reading soon, with a gap so the link isn't held; nothing asked, the link down or every reading
         // resting after failures: no spinning, a look again soon
         // (at most 4 a second: these share the diagnostic gateway with eDrive Live's battery reads, 10 a second)
-        timer = setTimeout(poll, !turn.length ? 2000 : 250);
+        timer = setTimeout(poll, !turn.length ? 2000 : shown ? 250 : 1000);
     }
     timer = setTimeout(poll, 1500);
 
@@ -477,6 +485,12 @@ function startData(ctx, opts) {
             // the cruise control: on with a set speed (the head-up display's), off at 0
             if (!d.demo && Date.now() - (x.at.cruiseSet || 0) < 10000) o.cruise = { on: x.cruiseSet > 0 && x.cruiseSet < 250, set: x.cruiseSet > 0 && x.cruiseSet < 250 ? x.cruiseSet : undefined };
             return o;
+        },
+        temperatureReadings() {
+            const out = {};
+            if (!backgroundAllowed()) return out;
+            ['gearbox', 'iat'].forEach((k) => { if (fresh(k, 10000)) out[k] = { c: x[k] }; });
+            return out;
         },
         /** The page on screen needs these (data keys): read them fast. */
         want(keys) { wanted = keys.map((k) => (k === 'boostTarget' || k === 'boostActual' ? 'boostCtl' : k === 'gearbox' ? 'egs' : k)); wantedT = Date.now(); },
