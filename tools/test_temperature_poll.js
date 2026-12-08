@@ -1,0 +1,38 @@
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const Module = require('module');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cluster-temps-poll-'));
+process.env.CLUSTER_INFO_DIR = dir;
+require('./scene');
+const calls = [], handlers = {};
+const load = Module._load;
+Module._load = function(req, parent, isMain) {
+    if (req === './kit/diag') return { Diag: class { constructor() { this.available = true; } init() {} } };
+    if (req === './kit/dids') return { DidReader: class { async value(k, candidates, allowed) { assert(allowed && allowed()); assert(candidates.every((c) => c.diagOpts.maxRetries === 0)); calls.push(k); return k === 'egs' ? 74 : 32; } } };
+    return load.call(this, req, parent, isMain);
+};
+const { startData } = require('../shared/data');
+const spec = require('../apps/cluster_centre/app.json');
+const log = { info() {}, warn() {}, debug() {} };
+const ctx = { log, spec, settings: { get: (k) => k === 'demo' ? 'off' : k === 'vehicle' ? 'ice' : undefined }, signals: { watch: (i, inst, h) => { Object.assign(handlers, h); return Promise.resolve({ available: true }); } } };
+let requested = ['gearbox', 'iat'];
+const d = startData(ctx, { shown: () => false, externalWanted: () => requested });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+(async () => {
+    handlers.VehicleCondition({ statusConditionVehicle: 'FAHREN' });
+    await sleep(2800);
+    assert.deepStrictEqual(calls, ['egs', 'iat']);
+    assert.deepStrictEqual(d.temperatureReadings(), { gearbox: { c: 74 }, iat: { c: 32 } });
+    requested = [];
+    await sleep(1200);
+    assert.strictEqual(calls.length, 2);
+    requested = ['gearbox', 'iat'];
+    handlers.VehicleCondition({ statusConditionVehicle: 'PARKEN_BN_IO' });
+    assert.deepStrictEqual(d.temperatureReadings(), {});
+    await sleep(2200);
+    assert.strictEqual(calls.length, 2);
+    console.log('ok   background polling: only requested temperatures, no requests after withdrawal or park');
+})().then(() => { d.stop(); fs.rmSync(dir, { recursive: true, force: true }); process.exit(0); }, (e) => { console.error(e); d.stop(); process.exit(1); });

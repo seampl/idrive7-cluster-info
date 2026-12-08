@@ -87,6 +87,15 @@ const check = (name, fn) => { fn(); ok++; console.log('ok   ' + name); };
     await loops.MAIN();
     check('the page draws without errors', () => assert(!warns.some((w) => /TypeError|ReferenceError|is not a function/.test(w)), warns.join(' | ')));
 
+    S.slot1 = 'oil'; S.slot2 = 'coolant'; S.slot3 = 'gearbox'; S.slot4 = 'iat';
+    await sleep(1200);
+    check('four temperature slots request gearbox and IAT in order', () => {
+        const w = JSON.parse(fs.readFileSync(path.join(dir, 'wanted.json'), 'utf8'));
+        assert.deepStrictEqual(w.values, ['oil', 'coolant', 'gearbox', 'iat']);
+    });
+    await loops.MAIN();
+    check('four temperature slots render even when diagnostic readings are missing', () => assert(!warns.some((w) => /TypeError|ReferenceError|is not a function/.test(w)), warns.join(' | ')));
+
     // the panel goes: the provider stops and removes its file
     fs.writeFileSync(process.env.WOC_STATUS, JSON.stringify({ state: 'idle', target: 'map', hud_width_pct: 0 }));
     await sleep(4500);

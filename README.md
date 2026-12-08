@@ -41,7 +41,7 @@ the Store adds the second beside the first as a separate app (`cluster_info2`).
 
 ## Cluster Info
 
-A small panel of up to three live values over the Waze map in the instrument cluster or on the HUD, and turn
+A small panel of up to four live values over the Waze map in the instrument cluster or on the HUD, and turn
 signal arrows on the HUD. It works with [Waze on cluster](https://github.com/robertnisipeanu/idrive-apps), which puts
 the map there. What it shows, its settings and how other apps can give it values are in
 [apps/cluster_info/README.md](apps/cluster_info/README.md).

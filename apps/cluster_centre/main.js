@@ -25,6 +25,7 @@ const { WarmUp, CoolDown, PerfTimer } = require('./features');
 const { drawPieces } = require('./cpu_preview');
 const { findSignals } = require('./signal_finder');
 const attribution = require('./attribution');
+const { createTemperatureProvider } = require('./temperature_provider');
 
 /* The free / open-source notice on the app's own screen (attribution.js), dim normally, red if the build was
  * altered - matches the mark woven into the cluster pages. */
@@ -66,7 +67,10 @@ mgu.run({
         clockNow();
         settings.onChange((k) => { if (k === 'timeZone' || k === 'clock') clockNow(); });
         const showing = () => settings.get('show') === 'on';
-        const data = startData(ctx, { shown: showing });
+        const temperatureProvider = createTemperatureProvider({ enabled: () => settings.get('shareTemps') === 'on' });
+        const data = startData(ctx, { shown: showing, externalWanted: temperatureProvider.wanted });
+        setInterval(() => temperatureProvider.publish(data.temperatureReadings()), 1000);
+        process.once('exit', temperatureProvider.clear);
         const num = (k, dflt) => { const v = Number(settings.get(k)); return isFinite(v) ? v : dflt; };
 
         /* ---------- what is worked out from the readings ---------- */

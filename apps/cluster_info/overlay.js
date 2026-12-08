@@ -332,7 +332,7 @@ function startOverlay(ctx, lv, opts) {
             const next = parseStatus(s);
             if (next.showing !== map.showing || next.target !== map.target) log.info('map overlay: Waze map ' + (next.showing ? 'showing on ' + next.target : 'not showing (' + (s.state || '?') + ')'));
             map = next;
-            if (place()) lv.keepFast();
+            if (where() !== 'off' && place() && !(lv.parked && lv.parked())) lv.keepFast();
             return tick();
         });
     }
@@ -387,7 +387,7 @@ function startOverlay(ctx, lv, opts) {
         if (where() === 'off' || !place() || (lv.parked && lv.parked())) return hide();
         const t = ctx.theme(), p = lv.power ? lv.power(t) : null, pw = p && G.isNum(p.kw) ? p : null;
         const tg0 = place().target, under = lv.under ? lv.under(tg0) : null;
-        const extras = lv.extras ? (lv.extras(t) || []).filter((e) => e && e.text !== '--') : [];
+        const extras = lv.extras ? (lv.extras(t) || []).filter((e) => e && (e.keepMissing || e.text !== '--')) : [];
         if (!pw && !extras.length) return hide();          // nothing to show (parked, asleep, no provider)
         // the bar after the kW (setting bar): 'on' everywhere, 'cluster' on the cluster only, 'off' nowhere
         if (pw) {
