@@ -41,3 +41,7 @@ nothing). Read it to know when to read fast and write (and let the car sleep oth
 ## Four-temperature panel (local modification)
 
 Select oil, coolant, gearbox and intake air in slots 1–4. Cockpit+ 0.9.32 or newer supplies the requested temperatures while the engine is running. Cluster Centre 0.12.3 can be used as an optional fallback: enable **Share temperatures with Cluster Info** and turn off **Show in the cluster centre**. The fallback yields when Cockpit+ claims gearbox and intake readings. New diagnostic readings are requested only while the panel asks for them and the car reports an eligible ignition/drive state. Do not run competing diagnostic polling apps. Missing readings show `--`.
+
+## Turbo cool-down advisory
+
+With Cockpit+ 0.9.33 or later, enable Turbo cool-down in Cluster Info settings. A fifth item appears only while the load-history estimate recommends cooling, briefly shows OK after the countdown completes, then disappears. This is an estimate, not a measured turbocharger temperature or a guarantee of safe shutdown. No additional diagnostic requests are required.
