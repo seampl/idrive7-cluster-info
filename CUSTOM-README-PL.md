@@ -1,6 +1,6 @@
 # Cluster Info – cztery temperatury
 
-Robocze wersje forka: Cluster Info 1.6.16, Cluster Centre 0.12.3. Zachowano oryginalne identyfikatory, autorstwo i licencje.
+Robocze wersje forka: Cluster Info 1.6.17, Cluster Centre 0.12.3. Zachowano oryginalne identyfikatory, autorstwo i licencje.
 
 ## Testy i instalacja
 
@@ -23,3 +23,5 @@ Testy symulacyjne nie zastępują testów na pojeździe. Nie zbudowano pakietu O
 Ograniczenia prędkości i manewry Waze wymagają osobnych zmian; CarPlay nie jest tutaj modyfikowany.
 
 - Turbo cool-down (Cockpit+) = On: dynamiczny piąty element po dużym obciążeniu, OK przez 5 s i automatyczne ukrycie.
+
+- High-resolution FullView panel = On: dwukrotnie większa tekstura, bez zmiany rozmiaru widżetu. Opcję można wyłączyć.
