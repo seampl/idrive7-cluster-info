@@ -31,7 +31,7 @@ it whole (write a temporary file, then rename it over it):
 
 `t` is `Date.now()` when written; a file older than 3 s counts as gone. `power` is optional (the kW meter);
 `values` are temperatures in °C under the names the settings offer (`battery`, `oil`, `coolant`, `gearbox`, `iat`), or
-`{ "text": "...", "label": "..." }`. The car's own oil and coolant temperatures win over a provider's.
+`{ "text": "...", "label": "..." }`. Fresh Cockpit+ temperature readings have priority. For oil and coolant the car's own signals remain the fallback.
 
 While its panel is up, Cluster Info writes `wanted.json` in the same folder: `{ "t": ..., "power": true,
 "values": ["battery", "oil"] }` - only while the car is switched on (`kit/awake.js`: told it is off, the panel asks
@@ -40,4 +40,4 @@ nothing). Read it to know when to read fast and write (and let the car sleep oth
 
 ## Four-temperature panel (local modification)
 
-Select oil, coolant, gearbox and intake air in slots 1–4. In the modified Cluster Centre, enable **Share temperatures with Cluster Info** and turn off **Show in the cluster centre** to leave the map visible. New diagnostic readings are requested only while the panel asks for them and the car reports an eligible ignition/drive state. Do not run competing diagnostic polling apps. Missing readings show `--`.
+Select oil, coolant, gearbox and intake air in slots 1–4. Cockpit+ 0.9.32 or newer supplies the requested temperatures while the engine is running. Cluster Centre 0.12.3 can be used as an optional fallback: enable **Share temperatures with Cluster Info** and turn off **Show in the cluster centre**. The fallback yields when Cockpit+ claims gearbox and intake readings. New diagnostic readings are requested only while the panel asks for them and the car reports an eligible ignition/drive state. Do not run competing diagnostic polling apps. Missing readings show `--`.
