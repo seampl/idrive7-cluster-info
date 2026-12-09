@@ -18,13 +18,25 @@ Module._load = function (req, parent, isMain) {
     if (req.startsWith('./kit/')) return load.call(this, path.join(KIT, req.slice(6)), parent, isMain);
     return load.call(this, req, parent, isMain);
 };
-const { startOverlay, mapRect, badgeRect, drawBadge, changed, parseStatus, underStrip } = require(path.join(ROOT, 'apps', 'cluster_info', 'overlay.js'));
+const { startOverlay, mapRect, badgeRect, drawBadge, changed, parseStatus, underStrip, temperatureColor } = require(path.join(ROOT, 'apps', 'cluster_info', 'overlay.js'));
 const { Canvas } = require(path.join(KIT, 'canvas'));
 const themes = require(path.join(KIT, 'themes'));
 const theme = themes.theme('m_tricolour');
 
 let ok = 0;
 const check = (name, fn) => { fn(); ok++; console.log('ok   ' + name); };
+
+check('separate temperature scales do not mark cool intake air as cold engine oil', () => {
+    const t = { dim: 'dim', cold: 'cold', text: 'normal', warn: 'warn', crit: 'crit' };
+    assert.strictEqual(temperatureColor(t, 'iat', 28), 'normal');
+    assert.strictEqual(temperatureColor(t, 'iat', 39), 'normal');
+    assert.strictEqual(temperatureColor(t, 'iat', 45), 'warn');
+    assert.strictEqual(temperatureColor(t, 'iat', 60), 'crit');
+    assert.strictEqual(temperatureColor(t, 'oil', 48), 'cold');
+    assert.strictEqual(temperatureColor(t, 'gearbox', 105), 'warn');
+    assert.strictEqual(temperatureColor(t, 'coolant', 118), 'crit');
+    assert.strictEqual(temperatureColor(t, 'iat', null), 'dim');
+});
 
 /* ---------- geometry ---------- */
 check('cluster map: the whole 1088x480 scene', () => assert.deepStrictEqual(mapRect('map', 0), { x: 0, y: 0, w: 1088, h: 480 }));
