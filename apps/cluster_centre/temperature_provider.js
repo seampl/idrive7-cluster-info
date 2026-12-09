@@ -13,7 +13,12 @@ function createTemperatureProvider(opts) {
             const req = JSON.parse(fs.readFileSync(path.join(dir, 'wanted.json'), 'utf8'));
             const age = now() - req.t;
             if (typeof req.t !== 'number' || age < 0 || age >= 3000 || !Array.isArray(req.values)) return [];
-            return ['gearbox', 'iat'].filter((k) => req.values.indexOf(k) >= 0);
+            let claims = [];
+            try {
+                const owner = JSON.parse(fs.readFileSync(path.join(dir, 'id7_cockpit_plus.json'), 'utf8'));
+                if (owner && Number.isFinite(owner.t) && now() >= owner.t && now() - owner.t < 3000 && Array.isArray(owner.claims)) claims = owner.claims;
+            } catch (e) {}
+            return ['gearbox', 'iat'].filter((k) => req.values.indexOf(k) >= 0 && claims.indexOf(k) < 0);
         } catch (e) { return []; }
     }
     function clear() {
