@@ -500,4 +500,14 @@ function startOverlay(ctx, lv, opts) {
     };
 }
 
-module.exports = { startOverlay, mapRect, badgeRect, drawBadge, drawArrow, changed, parseStatus, underStrip };
+function temperatureColor(t, name, c) {
+    if (!G.isNum(c)) return t.dim;
+    if (name === 'battery') return c < 5 ? t.cold : c > 45 ? t.crit : c > 38 ? t.warn : t.text;
+    if (name === 'soc') return t.text;
+    if (name === 'iat') return c >= 60 ? t.crit : c >= 45 ? t.warn : t.text;
+    const limits = { oil: [75, 118, 130], coolant: [70, 108, 118], gearbox: [50, 105, 115] }[name];
+    if (!limits) return t.text;
+    return c >= limits[2] ? t.crit : c >= limits[1] ? t.warn : c < limits[0] ? (t.cold || t.text) : t.text;
+}
+
+module.exports = { startOverlay, mapRect, badgeRect, drawBadge, drawArrow, changed, parseStatus, underStrip, temperatureColor };
