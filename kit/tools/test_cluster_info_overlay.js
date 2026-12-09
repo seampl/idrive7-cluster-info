@@ -18,7 +18,7 @@ Module._load = function (req, parent, isMain) {
     if (req.startsWith('./kit/')) return load.call(this, path.join(KIT, req.slice(6)), parent, isMain);
     return load.call(this, req, parent, isMain);
 };
-const { startOverlay, mapRect, badgeRect, drawBadge, changed, parseStatus, underStrip, temperatureColor } = require(path.join(ROOT, 'apps', 'cluster_info', 'overlay.js'));
+const { startOverlay, mapRect, badgeRect, drawBadge, changed, parseStatus, underStrip, temperatureColor, turboItem } = require(path.join(ROOT, 'apps', 'cluster_info', 'overlay.js'));
 const { Canvas } = require(path.join(KIT, 'canvas'));
 const themes = require(path.join(KIT, 'themes'));
 const theme = themes.theme('m_tricolour');
@@ -36,6 +36,24 @@ check('separate temperature scales do not mark cool intake air as cold engine oi
     assert.strictEqual(temperatureColor(t, 'gearbox', 105), 'warn');
     assert.strictEqual(temperatureColor(t, 'coolant', 118), 'crit');
     assert.strictEqual(temperatureColor(t, 'iat', null), 'dim');
+});
+
+check('dynamic turbo item expands four temperatures and disappears without fresh state', () => {
+    const t = { warn: 'amber', text: 'white' };
+    const r = mapRect('map', 0);
+    const four = badgeRect(r, 'top', 'map', 4, false);
+    const five = badgeRect(r, 'top', 'map', 5, false);
+    assert(five.w > four.w && five.h === four.h);
+    assert.strictEqual(turboItem(t, null), null);
+    assert.strictEqual(turboItem(t, { state: 'unknown', text: 'OK' }), null);
+    const active = turboItem(t, { state: 'hold', text: '3:00' });
+    assert.strictEqual(active.text, '3:00');
+    assert.strictEqual(active.col, 'amber');
+    assert.strictEqual(turboItem(t, { state: 'ok', text: 'OK' }).text, 'OK');
+    const cv = new Canvas(five.w, five.h);
+    const items = ['COOL', 'OIL', 'GEAR', 'IAT'].map(label => ({ label, text: '90°', col: theme.text }));
+    drawBadge(cv, theme, null, 100, 50, items.concat(active));
+    assert(cv.d.some(v => v !== 0));
 });
 
 /* ---------- geometry ---------- */
