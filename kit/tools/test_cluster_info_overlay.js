@@ -128,6 +128,17 @@ class FakeCR extends EventEmitter {
         assert(cr.log.some((e) => e[0] === 'pixels' && e[2] === null), 'whole image first');
     });
 
+    write({ state: 'showing', target: 'panel', cluster: 1, hosted: 1 });
+    await step();
+    check('Cockpit+ FullView: non-contending high overlay on panel', () => {
+        const l = [...cr.layers.values()][0];
+        assert.strictEqual(l.target, 'panel'); assert.strictEqual(l.z, 40); assert.strictEqual(l.contend, false); assert.strictEqual(l.yield, true);
+        assert(ov.shown() && ov.status().map.includes('FullView'));
+    });
+    write({ state: 'showing', target: 'map', hud_width_pct: 0 });
+    await step();
+    check('FullView exit restores ordinary map overlay', () => assert.strictEqual([...cr.layers.values()][0].target, 'map'));
+
     let n = cr.log.length;
     t += 100; ov._tick();
     check('nothing new within 250 ms of the last: no update', () => assert.strictEqual(cr.log.length, n));

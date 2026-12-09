@@ -94,7 +94,7 @@ function parseStatus(s) {
         target = String(s.target || '').split('+')[0] || null;
         showing = s.state === 'showing' && !!SCENES[target];
     }
-    return { showing, target, pct, hx, hy };
+    return Object.assign({ showing, target, pct, hx, hy }, target === 'panel' && Number(s.hosted) === 1 ? { fullView: true } : {});
 }
 
 /**
@@ -314,7 +314,7 @@ function startOverlay(ctx, lv, opts) {
     const place = () => {
         // (the HUD size chosen in Waze on cluster, even while its map is on the cluster: the panel stays put)
         if (onHud()) return { target: 'hud', pct: map.pct, hx: map.hx, hy: map.hy };
-        return map.showing ? { target: map.target, pct: map.pct, hx: map.hx, hy: map.hy } : null;
+        return map.showing ? { target: map.target, pct: map.pct, hx: map.hx, hy: map.hy, fullView: !!map.fullView } : null;
     };
     let CR = opts.ClusterRender;
     let cr = null, ref = 0, geo = '', cv = null, last = null, visible = false, lastT = 0, lastKey = '';
@@ -364,10 +364,10 @@ function startOverlay(ctx, lv, opts) {
         * (settings.get('nightDim') !== 'off' && lv.night && lv.night() ? NIGHT_DIM : 1);
     function layer(nExtras, hasPower) {
         const pl = place();
-        const r = pl && mapRect(pl.target, pl.pct, pl.hx, pl.hy);
+        const r = pl && (pl.fullView ? { x: 144, y: 88, w: 1632, h: 528 } : mapRect(pl.target, pl.pct, pl.hx, pl.hy));
         if (!r) return 0;
         const b = badgeRect(r, where(), pl.target, nExtras, hasPower, !!(lv.underOn && lv.underOn(pl.target)));
-        const key = [pl.target, b.x, b.y, b.w, b.h, b.ph].join(',');
+        const key = [pl.target, pl.fullView, b.x, b.y, b.w, b.h, b.ph].join(',');
         if (key === geo && ref) return ref;
         if (!client()) return 0;
         if (ref) cr.drop(ref);
@@ -377,7 +377,7 @@ function startOverlay(ctx, lv, opts) {
         cv = new Canvas(b.w, b.h);
         cv.ph = b.ph;
         opacity = pl.target === 'hud' ? hudOpacity() : 1;
-        ref = cr.image({ target: pl.target, klass: 'overlay', z: 10, x: b.x, y: b.y, w: b.w, h: b.h, iw: b.w, ih: b.h, visible: false, opacity });
+        ref = cr.image({ target: pl.target, klass: 'overlay', z: pl.fullView ? 40 : 10, contend: pl.fullView ? false : undefined, yield: pl.fullView ? true : undefined, x: b.x, y: b.y, w: b.w, h: b.h, iw: b.w, ih: b.h, visible: false, opacity });
         if (!ref) warnOnce('the renderer refused a ' + b.w + 'x' + b.h + ' layer');
         else log.info('map overlay: ' + b.w + 'x' + b.h + ' at ' + b.x + ',' + b.y + ' on ' + pl.target);
         return ref;
@@ -491,7 +491,7 @@ function startOverlay(ctx, lv, opts) {
         /** For the diagnostics: the renderer link and the Waze map as status.json says. */
         status: () => ({
             renderer: cr ? (cr.ready ? 'connected' : 'connecting') : 'not needed yet',
-            map: map.showing ? 'showing on ' + map.target + (map.target === 'hud' ? ' (' + (map.pct || 'standard') + (map.pct ? ' %' : '') + ')' : '') : statusText ? 'not showing' : 'no Waze on cluster status',
+            map: map.showing ? 'showing on ' + map.target + (map.fullView ? ' (FullView)' : '') + (map.target === 'hud' ? ' (' + (map.pct || 'standard') + (map.pct ? ' %' : '') + ')' : '') : statusText ? 'not showing' : 'no Waze on cluster status',
         }),
         /** The turn signal arrows: { shown, phase } (phase true: lit). */
         arrows: () => ({ shown: arrowsShown, phase: lastPhase, refs: Object.assign({}, arrows) }),
