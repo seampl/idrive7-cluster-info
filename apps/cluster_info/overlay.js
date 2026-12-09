@@ -199,7 +199,7 @@ function drawBadge(cv, t, pw, outMax, inMax, extras, powerAt, under, ph) {
         const e = extras[vi++];
         const cx = Math.round(x + cw * (pw && i === at + 1 ? 0.42 : pw && i === at - 1 ? 0.58 : 0.5));
         cv.text(e.label, cx, Math.round(h * 0.33), Math.round(h * 0.22), t.dim, { font: 'bold', align: 'center', literal: true });
-        cv.text(e.text, cx, Math.round(h * 0.84), Math.round(h * 0.5), e.col || t.text, { font: 'bold', align: 'center', literal: true });
+        cv.text(e.text, cx, Math.round(h * 0.84), Math.round(h * (e.compact ? 0.36 : 0.5)), e.col || t.text, { font: 'bold', align: 'center', literal: true });
         x += cw;
     }
     // (under: { kw } whenever the setting is on, above every slot, whether or not one of them is the kW meter)
@@ -510,4 +510,13 @@ function temperatureColor(t, name, c) {
     return c >= limits[2] ? t.crit : c >= limits[1] ? t.warn : c < limits[0] ? (t.cold || t.text) : t.text;
 }
 
-module.exports = { startOverlay, mapRect, badgeRect, drawBadge, drawArrow, changed, parseStatus, underStrip, temperatureColor };
+function turboItem(t, v) {
+    if (!v) return null;
+    if (v.state === 'ok' && v.text === 'OK') return { slot: 4, label: 'TURBO', text: 'OK', col: GO, compact: true };
+    if ((v.state === 'cooling' || v.state === 'hold') && /^[0-3]:[0-5][0-9]$/.test(v.text)) {
+        return { slot: 4, label: 'TURBO', text: v.text, col: t.warn, compact: true };
+    }
+    return null;
+}
+
+module.exports = { startOverlay, mapRect, badgeRect, drawBadge, drawArrow, changed, parseStatus, underStrip, temperatureColor, turboItem };
