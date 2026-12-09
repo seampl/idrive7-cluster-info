@@ -5,6 +5,7 @@
 // while Cluster Info's panel wants them, and the page draws. No SDK or car needed:
 //   node kit/tools/test_cluster_info.js
 
+require('../../tools/test_temperature_provider');
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
