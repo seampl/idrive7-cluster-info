@@ -16,7 +16,7 @@ const path = require('path');
 const mgu = require('./kit/mgu');
 const G = require('./kit/gauges');
 const Car = require('./kit/car');
-const { startOverlay, drawBadge, badgeRect, mapRect, temperatureColor } = require('./overlay');
+const { startOverlay, drawBadge, badgeRect, mapRect, temperatureColor, turboItem } = require('./overlay');
 const { startProviders, DIR } = require('./providers');
 const IND = require('./indicators');
 
@@ -185,14 +185,19 @@ mgu.run({
             },
             limits() { const p = providers.power(); return p ? { outMax: p.outMax, inMax: p.inMax } : null; },
             extras(t) {
-                return chosen().map((k) => {
+                const items = chosen().map((k) => {
                     const v = valueNow(k);
                     return { slot: slots().indexOf(k), keepMissing: k === 'gearbox' || k === 'iat', label: (v && v.label) || VALUES[k].label, text: v ? (G.isNum(v.c) ? temp(v.c) : v.text || '--') : '--', col: k === 'soc' ? (v ? t.text : t.dim) : tempCol(t, k, v && v.c) };
                 });
+                if (settings.get('turboCooldown') !== 'off') {
+                    const item = turboItem(t, providers.value('turbo', 'id7_cockpit_plus'));
+                    if (item) items.push(item);
+                }
+                return items;
             },
             /** The kW meter's slot (0-3 among the slots in use; values with a lower slot go before it). */
             powerAt() { return Math.max(0, slots().indexOf('power')); },
-            keepFast() { if (!awake.off() && !awake.parked()) providers.want({ power: slots().indexOf('power') >= 0 || (settings.get('underline') || 'off') !== 'off', values: chosen() }); },
+            keepFast() { if (!awake.off() && !awake.parked()) providers.want({ power: slots().indexOf('power') >= 0 || (settings.get('underline') || 'off') !== 'off', values: settings.get('turboCooldown') === 'off' ? chosen() : chosen().concat('turbo') }); },
             indicator: () => live.indicator,
             night: () => live.night === true,
             /** Parked (locked, nobody in it): the overlay hides regardless of lingering values or targets, so it
