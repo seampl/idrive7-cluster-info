@@ -1,8 +1,8 @@
 {
   "id": "cluster_info",
   "title": "Cluster Info",
-  "description": "Customizable overlay with up to four live readings on the Waze map, Cockpit+ FullView or HUD, including engine oil, coolant, gearbox oil and intake air temperatures. Gearbox and intake temperatures require Cluster Centre with temperature sharing enabled. Also supports eDrive readings and HUD turn signals.",
-  "version": "1.6.14",
+  "description": "Customizable overlay with four live readings on Waze, Cockpit+ FullView or HUD. Prefers fresh Cockpit+ temperatures, with Cluster Centre as an optional fallback for gearbox and intake air. Independent temperature color thresholds.",
+  "version": "1.6.15",
   "startType": "autostart",
   "vendor": "custom",
   "loggingId": "OA9E",
