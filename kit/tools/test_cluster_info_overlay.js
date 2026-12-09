@@ -165,6 +165,17 @@ class FakeCR extends EventEmitter {
         assert.strictEqual(l.target, 'panel'); assert.strictEqual(l.z, 40); assert.strictEqual(l.contend, false); assert.strictEqual(l.yield, true);
         assert(ov.shown() && ov.status().map.includes('FullView'));
     });
+    kw = null; extras = ['COOL', 'OIL', 'GEAR', 'IAT'].map(label => ({ label, text: '90°', col: theme.text })); t += 300; ov._tick();
+    check('FullView temperature panel has a double-resolution texture, unchanged geometry', () => {
+        const l = [...cr.layers.values()][0];
+        assert.strictEqual(l.iw, l.w * 2); assert.strictEqual(l.ih, l.h * 2);
+    });
+    settings.v.sharpText = 'off'; t += 300; ov._tick();
+    check('high-resolution option can be disabled', () => {
+        const l = [...cr.layers.values()][0];
+        assert.strictEqual(l.iw, l.w); assert.strictEqual(l.ih, l.h);
+    });
+    settings.v.sharpText = 'on'; kw = 18; extras = []; t += 300; ov._tick();
     write({ state: 'showing', target: 'map', hud_width_pct: 0 });
     await step();
     check('FullView exit restores ordinary map overlay', () => assert.strictEqual([...cr.layers.values()][0].target, 'map'));
