@@ -31,5 +31,19 @@ try {
     assert.deepStrictEqual(provider.wanted(), []);
     provider.publish({ iat: { c: 32 } });
     assert.deepStrictEqual(read(), [null, null]);
+    enabled = true;
+    request(['gearbox', 'iat']);
+    provider.publish({ gearbox: { c: 74 }, iat: { c: 32 } });
+    const owner = path.join(dir, 'id7_cockpit_plus.json');
+    fs.writeFileSync(owner, JSON.stringify({ t, app: 'Cockpit+', values: { gearbox: { c: 83 }, iat: { c: 28 } }, claims: ['gearbox', 'iat'] }));
+    assert.deepStrictEqual(read().map(v => v.c), [83, 28]);
+    assert.deepStrictEqual(provider.wanted(), []);
+    provider.publish({ gearbox: { c: 74 } });
+    assert.strictEqual(reader.value('gearbox', 'id7_cockpit_plus').c, 83);
+    t += 3001;
+    request(['gearbox', 'iat']);
+    assert.deepStrictEqual(provider.wanted(), ['gearbox', 'iat']);
+    provider.publish({ gearbox: { c: 74 }, iat: { c: 32 } });
+    assert.deepStrictEqual(read().map(v => v.c), [74, 32]);
     console.log('ok   temperature provider: requested values, invalid values, expiry, future timestamp, opt-out');
 } finally { reader.stop(); provider.clear(); fs.rmSync(dir, { recursive: true, force: true }); }
