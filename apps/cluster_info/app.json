@@ -1,8 +1,8 @@
 {
   "id": "cluster_info",
   "title": "Cluster Info",
-  "description": "Customizable overlay with four live readings on Waze, Cockpit+ FullView or HUD. Prefers fresh Cockpit+ temperatures, with Cluster Centre as an optional fallback for gearbox and intake air. Independent temperature color thresholds. Optional dynamic turbo cool-down advisory from Cockpit+.",
-  "version": "1.6.16",
+  "description": "Customizable overlay with four live readings on Waze, Cockpit+ FullView or HUD. Prefers fresh Cockpit+ temperatures, with Cluster Centre as an optional fallback for gearbox and intake air. Independent temperature color thresholds. Optional dynamic turbo cool-down advisory from Cockpit+. Optional high-resolution FullView temperature panel.",
+  "version": "1.6.17",
   "startType": "autostart",
   "vendor": "custom",
   "loggingId": "OA9E",
@@ -298,6 +298,22 @@
         [
           "on",
           "Show only when needed"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "sharpText",
+      "label": "High-resolution FullView panel",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On"
         ],
         [
           "off",
