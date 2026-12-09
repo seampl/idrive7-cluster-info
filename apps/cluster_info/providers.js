@@ -65,10 +65,16 @@ function startProviders(log, opts) {
         return null;
     }
     /** A named value from the first provider that has it: { c }, { pct } or { text, label }, with app; or null. */
-    function value(name) {
-        for (const id of Object.keys(entries).sort()) {
+    function value(name, onlyId) {
+        const ids = onlyId ? [onlyId] : Object.keys(entries).sort((a, b) => {
+            if (a === 'id7_cockpit_plus') return -1;
+            if (b === 'id7_cockpit_plus') return 1;
+            return a.localeCompare(b);
+        });
+        for (const id of ids) {
+            if (!entries[id]) continue;
             const v = entries[id].values && entries[id].values[name];
-            if (now() - entries[id].t < STALE_MS && now() >= entries[id].t && v && (typeof v.c === 'number' || typeof v.pct === 'number' || typeof v.text === 'string')) return Object.assign({ app: entries[id].app || id }, v);
+            if (now() - entries[id].t < STALE_MS && now() >= entries[id].t && v && (Number.isFinite(v.c) || Number.isFinite(v.pct) || typeof v.text === 'string')) return Object.assign({ app: entries[id].app || id }, v);
         }
         return null;
     }
