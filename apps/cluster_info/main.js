@@ -16,7 +16,7 @@ const path = require('path');
 const mgu = require('./kit/mgu');
 const G = require('./kit/gauges');
 const Car = require('./kit/car');
-const { startOverlay, drawBadge, badgeRect, mapRect } = require('./overlay');
+const { startOverlay, drawBadge, badgeRect, mapRect, temperatureColor } = require('./overlay');
 const { startProviders, DIR } = require('./providers');
 const IND = require('./indicators');
 
@@ -154,16 +154,15 @@ mgu.run({
                         : { text: String(Math.round(d.torque)), src: 'car signal' };
                 }
             }
+            if (['oil', 'coolant', 'gearbox', 'iat'].indexOf(name) >= 0) {
+                const shared = providers.value(name, 'id7_cockpit_plus');
+                if (shared && G.isNum(shared.c)) return { c: shared.c, src: shared.app };
+            }
             if ((name === 'oil' || name === 'coolant') && !d.demo && G.isNum(d[name])) return { c: d[name], src: 'car signal' };
             const p = providers.value(name);
             return p ? { c: p.c, text: typeof p.pct === 'number' ? Math.round(p.pct) + '%' : p.text, label: p.label, src: p.app } : null;
         }
-        const tempCol = (t, name, c) => {
-            if (!G.isNum(c)) return t.dim;
-            if (name === 'battery') return c < 5 ? t.cold : c > 45 ? t.crit : c > 38 ? t.warn : t.text;
-            if (name === 'soc') return t.text;
-            return c >= 125 ? t.warn : c < 60 ? (t.cold || t.text) : t.text;
-        };
+        const tempCol = temperatureColor;
         const src = {
             power(t) {
                 if (slots().indexOf('power') < 0) return null;
